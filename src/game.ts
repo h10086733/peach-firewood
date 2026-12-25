@@ -1,4 +1,4 @@
-import RAPIER from "@dimforge/rapier3d-compat";
+import type RAPIER from "@dimforge/rapier3d-compat";
 import * as THREE from "three";
 import { WoodAudio } from "./audio.ts";
 import { Chips } from "./chips.ts";
@@ -60,6 +60,15 @@ const MAX_COAST = 2.2;
 const MAX_YAW = 1.15;
 const UP = new THREE.Vector3(0, 1, 0);
 
+let rapier: typeof RAPIER;
+
+async function loadRapier(): Promise<typeof RAPIER> {
+  const module = await import("@dimforge/rapier3d-compat");
+  rapier = module.default;
+  await rapier.init();
+  return rapier;
+}
+
 export type Progress = { splits: number; goal: number; bundles: number };
 
 type Hooks = { onFirstChop: () => void; onProgress: (progress: Progress) => void };
@@ -74,7 +83,7 @@ export class FirewoodGame {
   private readonly assets: Assets;
   private readonly world: World;
   private readonly physics: RAPIER.World;
-  private readonly events = new RAPIER.EventQueue(true);
+  private readonly events: RAPIER.EventQueue;
   private readonly chips: Chips;
   private readonly axe = new THREE.Group();
   private readonly axeArm = new THREE.Group();
@@ -111,7 +120,9 @@ export class FirewoodGame {
     canvas: HTMLCanvasElement,
     hooks: Hooks & { onLoad: (ratio: number) => void },
   ): Promise<FirewoodGame> {
-    const [assets] = await Promise.all([loadAssets(hooks.onLoad), RAPIER.init()]);
+    const [assets] = await Promise.all([loadAssets(hooks.onLoad), loadRapier()]);
+    // Let the loader paint once more before the scene is built.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     return new FirewoodGame(canvas, assets, hooks);
   }
 
@@ -131,10 +142,11 @@ export class FirewoodGame {
     this.world = new World(assets, this.renderer, touch ? 0.65 : 1);
     this.chips = new Chips(this.world.scene, assets.face);
     this.woodpile = new Woodpile(this.world.scene, assets);
-    this.physics = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
+    this.physics = new rapier.World({ x: 0, y: -GRAVITY, z: 0 });
+    this.events = new rapier.EventQueue(true);
     this.physics.timestep = STEP;
-    this.physics.createCollider(RAPIER.ColliderDesc.cuboid(60, 1, 60).setTranslation(0, -1, 0).setFriction(1.1));
-    const stump = RAPIER.ColliderDesc.convexHull(this.world.stumpOutline);
+    this.physics.createCollider(rapier.ColliderDesc.cuboid(60, 1, 60).setTranslation(0, -1, 0).setFriction(1.1));
+    const stump = rapier.ColliderDesc.convexHull(this.world.stumpOutline);
     if (!stump) {
       throw new Error("stump collider could not be built");
     }
@@ -215,12 +227,12 @@ export class FirewoodGame {
   }
 
   private addPiece(shape: WoodShape, position: THREE.Vector3, rotation: THREE.Quaternion): Piece | null {
-    const hull = RAPIER.ColliderDesc.convexHull(hullPoints(shape));
+    const hull = rapier.ColliderDesc.convexHull(hullPoints(shape));
     if (!hull) {
       return null;
     }
     const body = this.physics.createRigidBody(
-      RAPIER.RigidBodyDesc.dynamic()
+      rapier.RigidBodyDesc.dynamic()
         .setTranslation(position.x, position.y, position.z)
         .setRotation(rotation)
         .setAngularDamping(0.7)
@@ -232,7 +244,7 @@ export class FirewoodGame {
         .setDensity(1)
         .setFriction(0.8)
         .setRestitution(0.12)
-        .setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS),
+        .setActiveEvents(rapier.ActiveEvents.COLLISION_EVENTS),
       body,
     );
     const piece: Piece = {
