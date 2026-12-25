@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6ded4" />
+    <meta name="description" content="桃花溪边劈柴。劈够一捆，天色就往前走一步，从清晨到入夜。" />
+    <title>桃源砍柴</title>
+  </head>
+  <body>
+    <canvas id="board" aria-label="桃花溪边的柴墩。拖动旋转视角，点木柴劈开。"></canvas>
+    <p class="hint" id="hint">点木柴，落斧。劈够数就捆成一捆。</p>
+    <section class="hud" id="hud">
+      <strong id="time" aria-live="polite">清晨</strong>
+      <div class="count"><span id="splits">0 / 8</span><span id="bundles">已捆 0 捆</span></div>
+      <div class="bar"><i id="fill"></i></div>
+    </section>
+    <button class="sound" id="sound" type="button" aria-label="关闭声音" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" />
+        <path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" />
+        <path class="off" d="M16 9.500l5 5M21 9.500l-5 5" />
+      </svg>
+    </button>
+    <div class="loader" id="loader" role="status">沿溪进山…<div class="track"><i id="progress"></i></div></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
